@@ -1,0 +1,47 @@
+#!/bin/bash
+
+# omarchy:summary=Toggle Omarchy features between enabled and disabled
+# omarchy:args=<flag-name> [toggle|on|off]
+
+source "${OMARCHY_PATH:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}/lib/omarchy-paths.sh"
+
+if (($# < 1)); then
+  echo "Usage: omarchy-toggle <flag-name> [toggle|on|off]" >&2
+  exit 1
+fi
+
+FLAG_NAME="$1"
+ACTION="${2:-toggle}"
+
+omarchy_require_flat_name "$FLAG_NAME" "toggle name" || exit 1
+
+FLAG="$OMARCHY_STATE_HOME/toggles/$FLAG_NAME"
+
+enable() {
+  mkdir -p "$(dirname "$FLAG")"
+  touch "$FLAG"
+}
+
+disable() {
+  rm -f "$FLAG"
+}
+
+case "$ACTION" in
+  toggle|"")
+    if [[ -f $FLAG ]]; then
+      disable
+    else
+      enable
+    fi
+    ;;
+  on)
+    enable
+    ;;
+  off)
+    disable
+    ;;
+  *)
+    echo "Usage: omarchy-toggle <flag-name> [toggle|on|off]" >&2
+    exit 1
+    ;;
+esac

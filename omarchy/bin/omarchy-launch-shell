@@ -1,0 +1,138 @@
+#!/bin/bash
+
+# omarchy:summary=Launch the Omarchy shell with its log kept in the journal
+# omarchy:hidden=true
+
+source "${OMARCHY_PATH:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}/lib/omarchy-paths.sh"
+# Older installed launchers did not export the private terminal directory.
+export KITTY_CONFIG_DIRECTORY="$OMARCHY_SESSION_CONFIG_HOME/kitty"
+
+# Quickshell only logs to its instance runtime dir (tmpfs), so when the shell
+# dies the idle/lock event trail is gone after a reboot. The journal keeps it
+# across sessions, bounded and timestamped, under the omarchy-shell tag.
+#
+# Backgrounded because bash defers a trap until a foreground command returns but
+# interrupts wait. systemd-cat execs, so the job is Quickshell itself.
+#
+# Quickshell's own reloading is off; Omarchy restarts the shell deliberately.
+# A package upgrade rewriting $OMARCHY_PATH/shell would otherwise reload it
+# against a half-written tree, and that failed reload leaves a second engine
+# generation behind that turns the next restart's IPC kill into a crash.
+# glvnd loads every installed EGL vendor to ask which one claims the device, so
+# on a hybrid laptop the bar maps NVIDIA's EGL and GLX stacks -- libEGL_nvidia,
+# libnvidia-eglcore, libnvidia-glcore and friends, about 21MB resident -- before
+# settling on Mesa and rendering on the integrated GPU anyway. The shell has no
+# business on the discrete card, so tell glvnd which vendor to load.
+#
+# Only when there is something for Mesa to drive: on a machine whose only render
+# node is NVIDIA this would leave the shell with no EGL at all. Scoped to the
+# shell, never exported into the session, so an application launched with prime
+# offload still picks its own vendor.
+mesa_render_node_present() {
+  local vendor_file vendor
+
+  for vendor_file in "${OMARCHY_DRM_CLASS_PATH:-/sys/class/drm}"/renderD*/device/vendor; do
+    [[ -r $vendor_file ]] || continue
+    vendor=$(< "$vendor_file")
+    # Intel or AMD.
+    [[ $vendor == 0x8086 || $vendor == 0x1002 ]] && return 0
+  done
+
+  return 1
+}
+
+# Qt Multimedia's ffmpeg backend probes every hardware decoder it can reach at
+# startup and keeps what answers: on a hybrid laptop that is a live CUDA context
+# (libcuda, /dev/nvidia-uvm) and VDPAU next to the Intel VA-API driver it
+# actually uses, which by itself keeps the discrete card out of runtime suspend.
+# VA-API is the only accelerator the integrated GPU offers, so restrict the
+# probe to it. Same scope as the EGL pin: the shell only, never the session.
+mesa_egl_vendor="${OMARCHY_MESA_EGL_VENDOR:-/usr/share/glvnd/egl_vendor.d/50_mesa.json}"
+egl_vendor_env=()
+if [[ -r $mesa_egl_vendor ]] && mesa_render_node_present; then
+  egl_vendor_env=(
+    __EGL_VENDOR_LIBRARY_FILENAMES="$mesa_egl_vendor"
+    __GLX_VENDOR_LIBRARY_NAME=mesa
+    QT_FFMPEG_DECODING_HW_DEVICE_TYPES=vaapi
+    QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=vaapi
+  )
+fi
+
+run_shell() {
+  env "${egl_vendor_env[@]}" QS_DISABLE_FILE_WATCHER=1 QS_NO_RELOAD_POPUP=1 \
+    systemd-cat -t omarchy-shell -- quickshell -n -p "$OMARCHY_PATH/shell" &
+  shell_pid=$!
+
+  local status
+  while true; do
+    wait "$shell_pid"
+    status=$?
+
+    # An interrupted wait and a shell killed by that signal report alike.
+    kill -0 "$shell_pid" 2>/dev/null || break
+  done
+
+  shell_pid=""
+  return $status
+}
+
+# A compositor busy reconfiguring outputs can miss a query without being gone,
+# and that is when the shell dies.
+compositor_alive() {
+  local attempt
+
+  for attempt in 1 2 3; do
+    timeout --kill-after=1s 2s hyprctl -j monitors >/dev/null 2>&1 && return 0
+    (( attempt < 3 )) && sleep 0.5
+  done
+
+  return 1
+}
+
+# Quickshell relaunches itself from its signal handlers, but Qt leaves through
+# _exit() when the Wayland connection fails, raising no signal: no crash report,
+# no relaunch, no bar. Supervise those deaths. A clean exit is a deliberate stop
+# (omarchy-restart-shell starts its own replacement); a signal here means the
+# session is going, and has to reach the shell the launcher used to exec.
+terminating=0
+shell_pid=""
+
+stop() {
+  terminating=1
+  [[ -n $shell_pid ]] && kill -TERM "$shell_pid" 2>/dev/null
+  return 0
+}
+trap stop HUP INT TERM
+
+# Audio services are shared with other desktops. Repair remains an explicit
+# user action; starting this shell never restarts WirePlumber.
+
+attempts=0
+window_started=$SECONDS
+
+while true; do
+  # A signal during the backoff only reaches the trap once the sleep is over.
+  (( terminating )) && exit 0
+
+  run_shell
+  status=$?
+
+  (( terminating )) && exit 0
+  (( status == 0 )) && exit 0
+
+  # Relaunching into a session already tearing down burns the attempt budget.
+  compositor_alive || exit 0
+
+  if (( SECONDS - window_started > 60 )); then
+    attempts=0
+    window_started=$SECONDS
+  fi
+
+  if (( ++attempts > 5 )); then
+    logger -t omarchy-shell "Giving up on the Omarchy shell after $attempts relaunches in under a minute."
+    exit 1
+  fi
+
+  logger -t omarchy-shell "Omarchy shell exited with status $status; relaunching."
+  sleep 1
+done

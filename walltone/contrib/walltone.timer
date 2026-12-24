@@ -1,0 +1,10 @@
+[Unit]
+Description=Slideshow: new wallpaper, then Kitty from that file
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=10min
+Unit=walltone.service
+
+[Install]
+WantedBy=timers.target

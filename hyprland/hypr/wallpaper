@@ -1,0 +1,17 @@
+#!/bin/bash
+# wallpaper [picture]: without one, opens the picker (Super+W). Shows it now and after the next login.
+pic=${1:-$(kitten choose-files --file-filter 'mime:image/[jpw]*:Pictures' ~/Pictures/Slideshow)}
+[ -n "$pic" ] || exit 0
+pic=$(realpath -- "$pic")
+if ! err=$(hyprctl hyprpaper wallpaper ",$pic,cover" 2>&1); then
+    notify-send -u critical "Wallpaper not changed" "$err"
+    exit 1
+fi
+cat > ~/.config/hypr/hyprpaper.conf <<END
+splash = false
+wallpaper {
+    monitor =
+    path = ${pic//#/##}
+    fit_mode = cover
+}
+END

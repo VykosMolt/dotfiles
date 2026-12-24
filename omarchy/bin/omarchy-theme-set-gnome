@@ -1,0 +1,8 @@
+#!/bin/bash
+
+# omarchy:summary=Keep host GTK appearance independent of Omarchy palettes
+# omarchy:hidden=true
+
+# The isolated desktop owns its shell and terminal palette. GTK's gsettings
+# database is shared with Plasma, so theme switching must leave it untouched.
+exit 0

@@ -1,0 +1,44 @@
+# vaxry's prompt, kitty in Hyprland only (set in kitty.conf). Plasma uses ~/.config/starship.toml
+add_newline = false
+
+format = "$username$hostname$directory$git_branch$git_status$python$cmd_duration$character"
+
+[username]
+show_always = true
+style_user = "white bg:black"
+style_root = "bright-red bg:black"
+format = "[ $user]($style)"
+
+[hostname]
+ssh_only = false
+style = "white bg:black"
+format = "[@$hostname ]($style)[](black bg:red)"
+
+[directory]
+style = "#1a1917 bg:red"
+read_only_style = "#1a1917 bg:red"
+truncation_length = 3
+read_only = " ro"
+format = "[ $path$read_only ]($style)[](red) "
+
+[git_branch]
+symbol = " "
+style = "yellow"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "bright-red"
+
+[python]
+style = "green"
+format = '([\($virtualenv\)]($style) )'
+
+[cmd_duration]
+min_time = 1000
+format = "[$duration](yellow) "
+
+# Nothing before the command, only a red $ after one that failed.
+[character]
+success_symbol = ""
+error_symbol = '[\$ ](bright-red)'
+format = "$symbol"

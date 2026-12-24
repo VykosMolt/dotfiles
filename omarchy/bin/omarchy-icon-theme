@@ -1,0 +1,147 @@
+#!/bin/bash
+
+# omarchy:summary=Show, list, or set the icons used in the Omarchy application list
+# omarchy:args=[get|list|set <name>]
+# omarchy:examples=omarchy icon theme list|omarchy icon theme set Papirus-Dark
+
+source "${OMARCHY_PATH:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}/lib/omarchy-paths.sh"
+source "${OMARCHY_PATH:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}/lib/omarchy-ini.sh"
+
+# The preference controls Omarchy's application icons. Host toolkit settings
+# supply the initial value but are never modified by this session.
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+ICON_ROOTS=(
+  /usr/share/icons
+  /usr/local/share/icons
+  "${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+  "$HOME/.icons"
+)
+
+usage() {
+  echo "Usage: omarchy-icon-theme [get|list|set <name>]"
+}
+
+# A cursor theme also ships an index.theme, and offering one as an icon theme
+# would leave the desktop with no icons at all. Its index lists no icon
+# directories, or lists only cursors.
+theme_has_icons() {
+  local theme_dir="$1"
+  local directories entry name
+
+  directories=$(sed -n 's/^Directories[[:space:]]*=[[:space:]]*//p' "$theme_dir/index.theme" 2>/dev/null | head -n 1)
+
+  if [[ -n $directories ]]; then
+    while IFS= read -r entry; do
+      entry=${entry#"${entry%%[![:space:]]*}"}
+      entry=${entry%"${entry##*[![:space:]]}"}
+      [[ -z $entry || $entry == cursors* ]] && continue
+      return 0
+    done < <(printf '%s\n' "$directories" | tr ',' '\n')
+
+    return 1
+  fi
+
+  # No Directories key at all: fall back to what is on disk, so a hand-written
+  # theme that inherits everything is still offered.
+  for entry in "$theme_dir"/*/; do
+    [[ -d $entry ]] || continue
+    name=${entry%/}
+    name=${name##*/}
+    # cursors and cursors_scalable are what a cursor theme ships and nothing
+    # else; a theme with only those has no icons to offer.
+    [[ $name == cursors* ]] && continue
+    return 0
+  done
+
+  return 1
+}
+
+list_themes() {
+  local root theme_dir name
+
+  for root in "${ICON_ROOTS[@]}"; do
+    [[ -d $root ]] || continue
+
+    for theme_dir in "$root"/*/; do
+      [[ -f ${theme_dir}index.theme ]] || continue
+      name=${theme_dir%/}
+      name=${name##*/}
+      theme_has_icons "${theme_dir%/}" || continue
+      printf '%s\n' "$name"
+    done
+  done | sort -u
+}
+
+theme_is_installed() {
+  local name="$1"
+
+  [[ -n $name && $name != .* && $name != */* ]] || return 1
+  list_themes | grep -qxF -- "$name"
+}
+
+get_theme() {
+  local value
+
+  value=$(omarchy_preference_get Icons Theme) || value=""
+  if [[ -n $value ]]; then
+    printf '%s\n' "$value"
+    return 0
+  fi
+
+  if [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]] && omarchy-cmd-present gsettings; then
+    value=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)
+    value=${value#\'}
+    value=${value%\'}
+
+    if [[ -n $value ]]; then
+      printf '%s\n' "$value"
+      return 0
+    fi
+  fi
+
+  for value in \
+    "$(omarchy_ini_get "$CONFIG_HOME/gtk-3.0/settings.ini" Settings gtk-icon-theme-name)" \
+    "$(omarchy_ini_get "$CONFIG_HOME/gtk-4.0/settings.ini" Settings gtk-icon-theme-name)" \
+    "$(omarchy_ini_get "$CONFIG_HOME/kdeglobals" Icons Theme)"; do
+    if [[ -n $value ]]; then
+      printf '%s\n' "$value"
+      return 0
+    fi
+  done
+
+  # What GTK falls back to when nothing names an icon theme.
+  echo "Adwaita"
+}
+
+set_theme() {
+  local name="$1"
+  if ! theme_is_installed "$name"; then
+    echo "Icon theme is not installed: $name" >&2
+    return 1
+  fi
+  omarchy_preference_set Icons Theme "$name" || return 1
+  printf '%s\n' "$OMARCHY_CONFIG_HOME/appearance.ini"
+}
+
+case "${1:-get}" in
+  get)
+    get_theme
+    ;;
+  list)
+    list_themes
+    ;;
+  set)
+    if (( $# < 2 )); then
+      usage >&2
+      exit 1
+    fi
+    set_theme "$2"
+    ;;
+  --help | -h)
+    usage
+    ;;
+  *)
+    usage >&2
+    exit 1
+    ;;
+esac

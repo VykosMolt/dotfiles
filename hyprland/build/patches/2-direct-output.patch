@@ -1,0 +1,40 @@
+diff --git a/src/render/OpenGL.cpp b/src/render/OpenGL.cpp
+index 2427f483b..44133580e 100644
+--- a/src/render/OpenGL.cpp
++++ b/src/render/OpenGL.cpp
+@@ -762,6 +762,16 @@ void CHyprOpenGLImpl::makeEGLCurrent() {
+         eglMakeCurrent(Render::GL::gl()->m_eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, Render::GL::gl()->m_eglContext);
+ }
+ 
++// The work buffer is only needed if something reads the frame back or changes it at the end.
++static bool canRenderToOutput(CRenderContext& ctx, PHLMONITOR pMonitor, bool finalShader) {
++    static const bool DISABLED = Env::envEnabled("HYPRLAND_NO_DIRECT_OUTPUT");
++    static auto       PBLUR    = CConfigValue<Config::BOOL>("decoration:blur:enabled");
++
++    return !DISABLED && !*PBLUR && !finalShader && ctx.m_mode == RENDER_MODE_NORMAL && !ctx.readOnlyEffects() && ctx.m_data.mouseZoomFactor == 1.F &&
++        pMonitor->m_transform == WL_OUTPUT_TRANSFORM_NORMAL && !pMonitor->needsACopyFB() && !pMonitor->needsUnmodifiedCopy() && !pMonitor->useFP16() &&
++        !pMonitor->m_imageDescription->value().icc.present;
++}
++
+ bool CHyprOpenGLImpl::begin(CRenderContext& ctx, PHLMONITOR pMonitor, const CRegion& damage_, SP<IFramebuffer> fb, std::optional<CRegion> finalDamage) {
+     ctx.m_data.pMonitor = pMonitor;
+ 
+@@ -783,6 +793,18 @@ bool CHyprOpenGLImpl::begin(CRenderContext& ctx, PHLMONITOR pMonitor, const CReg
+         applyScreenShader(*PSHADER);
+     }
+ 
++    if (!fb && canRenderToOutput(ctx, pMonitor, m_finalScreenShader->program() >= 1 || Render::renderer()->m_crashingInProgress)) {
++        // the caller only repaints damage, so the rest of the output buffer has to stay as it is
++        Render::renderer()->bindFB(ctx, ctx.m_currentRenderbuffer->getFB());
++        ctx.m_gl.offloadedFramebuffer = false;
++        ctx.m_data.mainFB             = ctx.m_data.currentFB;
++        ctx.m_data.outFB              = ctx.m_data.currentFB;
++        if (pMonitor->resources()->m_mirrorTex)
++            pMonitor->resources()->disableMirror();
++        pMonitor->m_zoomController.m_resetCameraState = true;
++        return true;
++    }
++
+     const auto workBuffer = Render::renderer()->getWorkBuffer(ctx);
+     if (!workBuffer)
+         return false;

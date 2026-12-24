@@ -1,0 +1,24 @@
+diff --git a/src/render/pass/SurfacePassElement.cpp b/src/render/pass/SurfacePassElement.cpp
+index 6bbbc1ddb..cfea90e58 100644
+--- a/src/render/pass/SurfacePassElement.cpp
++++ b/src/render/pass/SurfacePassElement.cpp
+@@ -138,6 +138,10 @@ CRegion CSurfacePassElement::opaqueRegion(Render::CRenderContext& ctx) {
+         return {};
+     };
+ 
++    // a buffer without an alpha channel is opaque, even if the client never sets an opaque region
++    if (m_data.texture && m_data.texture->m_opaque)
++        return CRegion{opaqueBox(*boundingBox(ctx))};
++
+     if (m_data.surface && m_data.surface->m_current.size == Vector2D{m_data.w, m_data.h}) {
+         if (m_data.w <= 0 || m_data.h <= 0)
+             return {};
+@@ -170,7 +174,7 @@ CRegion CSurfacePassElement::opaqueRegion(Render::CRenderContext& ctx) {
+         return valid ? CRegion{&opaque} : CRegion{};
+     }
+ 
+-    return m_data.texture && m_data.texture->m_opaque ? CRegion{opaqueBox(*boundingBox(ctx))} : CRegion{};
++    return {};
+ }
+ 
+ CRegion CSurfacePassElement::visibleRegion(Render::CRenderContext& ctx, bool& cancel) {

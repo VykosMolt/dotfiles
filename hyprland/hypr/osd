@@ -1,0 +1,21 @@
+#!/bin/bash
+# osd volume|brightness <step> / osd mute|mic: change it and show it in the corner. Called by the media keys.
+exec 9> "$XDG_RUNTIME_DIR/osd.lock"; flock 9 # a held key starts many of these, the last one must show the newest value
+sink=@DEFAULT_AUDIO_SINK@
+case $1 in
+    volume)     wpctl set-volume -l 1 $sink "$2" ;;
+    mute)       wpctl set-mute $sink toggle ;;
+    mic)        sink=@DEFAULT_AUDIO_SOURCE@; wpctl set-mute $sink toggle ;;
+    brightness) now=$(brightnessctl -d intel_backlight -n2 -m set "$2" | cut -d, -f4) ;;
+    *)          exit 1 ;;
+esac
+if [ "$1" = brightness ]; then
+    name=Brightness value=${now%\%} text=$now
+else
+    read -r _ level muted < <(wpctl get-volume $sink)
+    value=$((10#${level/./})) # 0.40 -> 40
+    name=Volume text="$value%"
+    [ "$1" = mic ] && { name=Microphone; text=on; }
+    [ -n "$muted" ] && { value=0 text=muted; }
+fi
+exec notify-send -a osd -h "int:value:$value" -h string:x-dunst-stack-tag:osd "$name" "$text" 9>&-

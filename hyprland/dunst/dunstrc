@@ -1,0 +1,66 @@
+[global]
+    monitor = 0
+    follow = mouse
+    width = 340
+    height = (0, 160)
+    origin = top-right
+    offset = (8, 8)
+    gap_size = 4
+    frame_width = 1
+    frame_color = "#3a2a27"
+    corner_radius = 0
+    padding = 8
+    horizontal_padding = 10
+    font = Departure Mono 10.3125
+    format = "<span foreground='#c8552d'>%s</span>\n%b"
+    markup = full
+    max_icon_size = 40
+    progress_bar_height = 8
+    progress_bar_frame_width = 0
+    progress_bar_max_width = 340
+    icon_theme = Papirus-Dark
+    enable_recursive_icon_lookup = true
+    mouse_left_click = do_action, close_current
+    mouse_right_click = close_all
+[urgency_low]
+    background = "#261f1e"
+    foreground = "#9a9696"
+    timeout = 4
+[urgency_normal]
+    background = "#261f1e"
+    foreground = "#dadada"
+    timeout = 7
+[urgency_critical]
+    background = "#261f1e"
+    foreground = "#dadada"
+    frame_color = "#da4453"
+    timeout = 0
+# Never shown and not kept: the terminal, Claude in it unless it needs an approval, and Zen.
+[mute_kitty]
+    appname = "kitty*"
+    skip_display = true
+    history_ignore = true
+[mute_claude]
+    appname = "Claude Code*"
+    skip_display = true
+    history_ignore = true
+[claude_approval]
+    appname = "Claude Code*"
+    body = "waiting for approval*"
+    skip_display = false
+    history_ignore = false
+[mute_zen]
+    appname = "[Zz]en*"
+    skip_display = true
+    history_ignore = true
+[mute_zen_entry]
+    desktop_entry = "*zen*"
+    skip_display = true
+    history_ignore = true
+# The bar for the volume and brightness keys, sent by ~/.config/hypr/osd.
+[osd]
+    appname = "osd"
+    format = "<span foreground='#c8552d'>%s</span>  %b"
+    highlight = "#c8552d"
+    timeout = 1500ms
+    history_ignore = true

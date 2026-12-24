@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Hyprland (fallback)
+Comment=The pacman version, separate from Plasma
+Exec=/home/you/.config/hypr/session packaged
+Type=Application
+DesktopNames=Hyprland

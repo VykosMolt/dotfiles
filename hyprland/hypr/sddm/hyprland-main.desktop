@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Hyprland
+Comment=Own build with title bars, separate from Plasma
+Exec=/home/you/.config/hypr/session
+Type=Application
+DesktopNames=Hyprland

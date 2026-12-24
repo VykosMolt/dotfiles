@@ -1,0 +1,20 @@
+#!/bin/bash
+
+# omarchy:summary=Print the directory holding a theme, preferring a user-installed copy
+# omarchy:args=<theme-name>
+# omarchy:examples=omarchy theme dir tokyo-night
+
+source "${OMARCHY_PATH:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}/lib/omarchy-paths.sh"
+
+theme="${1:-}"
+
+if [[ -z $theme ]]; then
+  echo "Usage: omarchy-theme-dir <theme-name>" >&2
+  exit 1
+fi
+
+if [[ -d $OMARCHY_CONFIG_HOME/themes/$theme ]]; then
+  echo "$OMARCHY_CONFIG_HOME/themes/$theme"
+else
+  echo "$OMARCHY_PATH/themes/$theme"
+fi

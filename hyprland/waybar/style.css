@@ -1,0 +1,12 @@
+* { font-family: "Departure Mono", monospace; font-size: 13.75px; border: none; border-radius: 0; min-height: 0; box-shadow: none; text-shadow: none; transition: none; }
+window#waybar { background: #1a1818; color: #dadada; border-bottom: 1px solid #2b2727; }
+#window { padding-left: 10px; }
+#workspaces button { padding: 0 6px; color: #dadada; background: none; }
+#workspaces button:hover { background: #2b2727; }
+#workspaces button.active { color: #c0493c; }
+#workspaces button.urgent { color: #1a1818; background: #c0493c; }
+#mpris, #cpu, #memory, #network, #pulseaudio, #battery, #tray { padding: 0 7px; }
+#custom-sep { color: #4a3531; }
+#custom-clock { padding: 0 10px 0 7px; }
+#battery.low:not(.charging), #network.disconnected { color: #c0493c; }
+tooltip { background: #1a1818; border: 1px solid #743029; }

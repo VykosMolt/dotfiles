@@ -1,0 +1,59 @@
+#!/bin/bash
+# Starts Hyprland with its own desktop settings, so it and Plasma never touch each other's.
+#   session            the own build with title bars
+#   session packaged   the pacman version, as a fallback
+[ -n "$KDE_FULL_SESSION" ] && { echo "Plasma is running here. Log out and pick Hyprland on the login screen."; exit 1; }
+PLASMA=$HOME/.config
+export XDG_CONFIG_HOME=$HOME/.config-hyprland
+export GTK2_RC_FILES=$XDG_CONFIG_HOME/gtkrc-2.0 # else KDE writes to ~/.gtkrc-2.0
+
+# Folders with an own copy here. Every other folder is an app like Zed or Discord and stays one shared config.
+OWN=" autostart dconf fastfetch fontconfig gtk-3.0 gtk-4.0 kdedefaults KDE kitty menus plasma-workspace qt6ct session xsettingsd "
+SHARED_FILES="gamemode.ini helium-browser-flags.conf user-dirs.dirs user-dirs.locale"
+for path in "$PLASMA"/*/; do
+    name=$(basename "$path")
+    [[ $OWN == *" $name "* || -e $XDG_CONFIG_HOME/$name ]] || ln -s "${path%/}" "$XDG_CONFIG_HOME/$name"
+done
+for name in $SHARED_FILES; do
+    [[ -e $XDG_CONFIG_HOME/$name || ! -e $PLASMA/$name ]] || ln -s "$PLASMA/$name" "$XDG_CONFIG_HOME/$name"
+done
+
+# The user manager outlives the login. Clear what a session left in it, and stop the settings
+# services that survive a logout, they still point at the old session's folder.
+clean() {
+    systemctl --user unset-environment XDG_CONFIG_HOME XDG_CONFIG_DIRS XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE DESKTOP_SESSION \
+        DISPLAY WAYLAND_DISPLAY XAUTHORITY SESSION_MANAGER HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORMTHEME QT_WAYLAND_RECONNECT \
+        KDE_FULL_SESSION KDE_SESSION_VERSION KDE_SESSION_UID KDE_APPLICATIONS_AS_SCOPE GTK_RC_FILES GTK2_RC_FILES XCURSOR_THEME XCURSOR_SIZE
+    systemctl --user stop dconf.service 'dbus-*org.kde.*' 'dbus-*org.freedesktop.impl.portal*' 2>/dev/null
+}
+# Hyprland stops its services on a normal log out, but not if it crashes. It also overwrites these two.
+mapfile -t PATHS < <(systemctl --user show-environment | grep -E '^(PATH|XDG_DATA_DIRS)=')
+finish() {
+    systemctl --user stop hyprland-session.target graphical-session.target
+    clean
+    systemctl --user unset-environment XDG_DATA_DIRS
+    [ ${#PATHS[@]} = 0 ] || systemctl --user set-environment "${PATHS[@]}"
+}
+trap finish EXIT
+trap 'exit 143' TERM HUP INT
+clean
+
+# Same tool variables as in Plasma (environment.d), a display manager does not load them.
+set -a
+. <(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)
+set +a
+systemctl --user set-environment XDG_CONFIG_HOME="$XDG_CONFIG_HOME" GTK2_RC_FILES="$GTK2_RC_FILES"
+
+# The power button opens the menu (hyprland.lua). Without this logind shuts down right away.
+KEY=(systemd-inhibit --what=handle-power-key --who=Hyprland --why="Power menu")
+"${KEY[@]}" true 2>/dev/null || KEY=()
+
+# Our build comes last in both, so the fallback session runs the pacman Hyprland but still finds the apps.
+BUILD=$HOME/.local/opt/hyprland-main
+export XDG_DATA_DIRS=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$BUILD/share
+if [ "$1" = packaged ]; then
+    PATH=$PATH:$BUILD/bin "${KEY[@]}" start-hyprland &
+else
+    PATH=$BUILD/bin:$PATH "${KEY[@]}" start-hyprland --path "$BUILD/bin/Hyprland" &
+fi
+wait $!
