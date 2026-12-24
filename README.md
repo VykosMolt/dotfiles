@@ -1,8 +1,10 @@
 # dotfiles
 
-My desktop configs, the current one and the old ones. Everything here runs on Arch with the CachyOS kernel, on a laptop with an Intel iGPU and an RTX 5070 Ti.
+My desktop configs, the current ones and the old ones. Everything here runs on Arch with the CachyOS kernel, on a laptop with an Intel iGPU and an RTX 5070 Ti.
 
 - [`hyprland/`](hyprland): what I use now. Plain Hyprland with a flat dark look.
+- [`plasma/`](plasma): KDE Plasma, my other desktop. Both are installed side by side.
+- [`wallpapers/`](wallpapers): the pictures I use on both.
 - [`omarchy/`](omarchy): the Omarchy desktop on a normal Arch install. Used until October 2026.
 - [`walltone/`](walltone): changes the wallpaper and takes Kitty's colours from the same picture. From before that.
 
@@ -24,7 +26,19 @@ Things in there that might be useful to you:
 
 To use it, copy the folders to `~/.config` (`kitty`, `fastfetch` and `starship.toml` go to `~/.config-hyprland`) and fix the paths in `hypr/sddm/*.desktop`. The keyboard layout is Croatian and the screen is set to 2560x1600 at 165 Hz, so change both in `hyprland.lua`.
 
-`./update` copies my live config into this repo.
+## Plasma
+
+Breeze Dark with a grey-blue accent, Papirus icons, one floating panel at the bottom and no tiling. Kitty is dark indigo with light red.
+
+- **`kwin-scripts/restore-last-minimized`** is a small KWin script of mine. Super+Shift+Down minimizes the window, Super+Shift+Up brings the last one back, Super+F is fullscreen, and Super+1 to 9 open the entries of the task bar.
+- **`config/kglobalshortcutsrc`** has the shortcuts: Super+T for Kitty, Super+B for btop, Super+D for the launcher, Super+Q to close a window.
+- **`config/kglobalaccelrc`** is a list of the only shortcuts that are allowed to fire. A shortcut that isn't on it looks set in the settings but does nothing, so add yours or delete the file.
+
+To use it, copy `config` to `~/.config`, `applications` to `~/.local/share/applications` and `kwin-scripts` to `~/.local/share/kwin/scripts`, replace `/home/you` with your home folder, then log out and back in.
+
+## Updating
+
+`./update` copies my live configs and wallpapers into this repo.
 
 ## Omarchy
 
@@ -39,3 +53,5 @@ A Bash script: pick a picture, set it as the wallpaper, run [matugen](https://gi
 ## License
 
 MIT, except for `omarchy/`, which keeps [its own MIT license](omarchy/LICENSE) from Omarchy.
+
+The wallpapers are not mine and not covered by the license. They belong to the artists who drew them. If one is yours and you want it gone, open an issue.

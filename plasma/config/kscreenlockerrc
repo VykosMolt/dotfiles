@@ -1,0 +1,6 @@
+[Daemon]
+Timeout=10
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///home/you/Pictures/Slideshow/wallhaven-e8z8jk.jpg
+PreviewImage=file:///home/you/Pictures/Slideshow/wallhaven-e8z8jk.jpg

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=btop
+Exec=/usr/bin/kitty --config /home/you/.config/kitty/plasma-shortcut.conf /usr/bin/btop
+Icon=btop
+StartupNotify=false
+X-KDE-GlobalAccel-CommandShortcut=true
+NoDisplay=true

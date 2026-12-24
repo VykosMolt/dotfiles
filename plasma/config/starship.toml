@@ -1,0 +1,39 @@
+add_newline = false
+
+format = "$username@$hostname $directory$git_branch$git_status$python$cmd_duration$character"
+
+[username]
+show_always = true
+style_user = "bold green"
+style_root = "bold red"
+format = "[$user]($style)"
+
+[hostname]
+ssh_only = false
+style = "bold cyan"
+format = "[$hostname]($style)"
+
+[directory]
+style = "bold purple"
+truncation_length = 3
+format = "[$path]($style)[$read_only]($read_only_style) "
+
+[git_branch]
+symbol = " "
+style = "bold red"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "bright-red"
+
+[python]
+style = "green"
+format = '([\($virtualenv\)]($style) )'
+
+[cmd_duration]
+min_time = 1000
+format = "[$duration](yellow) "
+
+[character]
+success_symbol = '\$'
+error_symbol = '[\$](bold red)'

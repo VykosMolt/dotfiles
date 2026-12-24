@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Name": "Restore Last Minimized",
+        "Description": "Restores the most recently minimized window",
+        "Id": "restore-last-minimized",
+        "Version": "1.0",
+        "License": "MIT"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js",
+    "KPackageStructure": "KWin/Script"
+}

@@ -1,0 +1,10 @@
+[Libinput][10182][480][GXTP5100:00 27C6:01E0 Touchpad]
+NaturalScroll=true
+PointerAccelerationProfile=1
+
+[Libinput][9610][54][Glorious Model O]
+PointerAcceleration=0.000
+PointerAccelerationProfile=1
+
+[Mouse]
+cursorSize=18

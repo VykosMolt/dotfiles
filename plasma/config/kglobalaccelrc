@@ -1,0 +1,17 @@
+[AllowedShortcuts]
+flameshot-region.desktop=_launch
+jan-btop.desktop=_launch
+jan-files.desktop=_launch
+jan-kitty.desktop=_launch
+jan-nemo.desktop=_launch
+jan-settings.desktop=_launch
+kmix=decrease_volume,increase_volume,mute
+ksmserver=Log Out
+kwin=Window Close,Window Minimize,Window Fullscreen,RestoreLastMinimizedWindow,MinimalWindowMinimize,MinimalWindowFullscreen,PlasmaTaskEntry1,PlasmaTaskEntry2,PlasmaTaskEntry3,PlasmaTaskEntry4,PlasmaTaskEntry5,PlasmaTaskEntry6,PlasmaTaskEntry7,PlasmaTaskEntry8,PlasmaTaskEntry9,view_actual_size
+org.kde.dolphin.desktop=_launch
+org.kde.spectacle.desktop=RectangularRegionScreenShot,_launch
+org_kde_powerdevil=Decrease Screen Brightness,Increase Screen Brightness
+plasmashell=activate application launcher,activate task manager entry 1,activate task manager entry 2,activate task manager entry 3,activate task manager entry 4,activate task manager entry 5,activate task manager entry 6,activate task manager entry 7,activate task manager entry 8,activate task manager entry 9
+
+[General]
+useAllowList=true

@@ -1,13 +1,15 @@
 #!/bin/bash
-# Copies the live Hyprland config into hyprland/.
+# Copies the live configs into hyprland/ and plasma/, and the wallpapers into wallpapers/.
 set -euo pipefail
-cd "$(dirname "$(readlink -f "$0")")/hyprland"
-C=$HOME/.config H=$HOME/.config-hyprland B=$HOME/Projects/hyprland-main
-rm -rf hypr kitty fastfetch dunst fuzzel waybar build starship.toml
+cd "$(dirname "$(readlink -f "$0")")"
+C=$HOME/.config H=$HOME/.config-hyprland B=$HOME/Projects/hyprland-main S=$HOME/.local/share
+rm -rf hyprland plasma wallpapers
+mkdir hyprland plasma
+
+cd hyprland
 mkdir -p hypr/sddm kitty fastfetch dunst fuzzel waybar build
 cp "$C"/hypr/{hyprland.lua,titlebar.lua,hyprlock.conf,hypridle.conf,hyprtoolkit.conf,osd,session,wallpaper} hypr/
 cp "$C"/hypr/sddm/*.desktop hypr/sddm/
-sed -i "s|$HOME|/home/you|" hypr/sddm/*.desktop
 cp "$H"/kitty/{kitty,vaxry}.conf kitty/
 cp "$H"/starship.toml .
 cp "$H"/fastfetch/config.jsonc fastfetch/
@@ -15,4 +17,19 @@ cp "$C"/dunst/dunstrc dunst/
 cp "$C"/fuzzel/fuzzel.ini fuzzel/
 cp "$C"/waybar/{config.jsonc,style.css,clock.sh} waybar/
 cp -r "$B"/build.sh "$B"/patches build/
-if grep -rnE "$HOME|$USER" .; then echo "^ private paths, look at them before committing"; fi
+
+cd ../plasma
+mkdir -p config/{kitty,fastfetch,gtk-3.0,gtk-4.0} applications kwin-scripts
+cp "$C"/{kdeglobals,kcminputrc,kglobalaccelrc,kglobalshortcutsrc,kscreenlockerrc,ksplashrc,plasma-org.kde.plasma.desktop-appletsrc,powerdevilrc,starship.toml} config/
+# leave out what only fits this machine: desktop ids and Plasma's list of finished updates
+for f in kwinrc plasmashellrc; do awk '/^\[/{skip=/^\[(Tiling|Desktops|Updates)\]/} !skip' "$C/$f" > config/$f; done
+cp "$C"/kitty/*.conf config/kitty/
+cp "$C"/fastfetch/config.jsonc config/fastfetch/
+for v in 3.0 4.0; do cp "$C/gtk-$v/settings.ini" config/gtk-$v/; done
+cp "$S"/applications/jan-*.desktop applications/
+cp -r "$S"/kwin/scripts/restore-last-minimized kwin-scripts/
+
+cd ..
+cp -r "$HOME"/Pictures/Slideshow wallpapers
+grep -rlF "$HOME" hyprland/hypr/sddm plasma | xargs -d '\n' sed -i "s|$HOME|/home/you|g"
+if grep -rnIE "$HOME|$USER" hyprland plasma; then echo "^ private paths, look at them before committing"; fi
